@@ -15,8 +15,25 @@ const stages=[
 let stage=0,placed=[],selected=null,stars=0;
 const $=id=>document.getElementById(id);
 function shuffle(a){let b=[...a];for(let i=b.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]]}return b}
-function render(){const s=stages[stage];placed=Array(s.parts.length).fill(null);selected=null;$('stage').textContent=`المرحلة ${['١','٢','٣'][stage]} من ٣`;$('stars').textContent=`⭐ النجوم: ${['٠','١','٢','٣','٤','٥','٦','٧','٨','٩'][Math.min(stars,9)]}`;$('bar').style.width=((stage+1)/3*100)+'%';$('word').textContent=s.word;$('feedback').textContent='';$('slots').innerHTML='';s.parts.forEach((p,i)=>{let el=document.createElement('button');el.className='slot';el.type='button';el.setAttribute('aria-label','الخانة '+(i+1));el.addEventListener('dragover',e=>e.preventDefault());el.addEventListener('drop',e=>{e.preventDefault();put(Number(e.dataTransfer.getData('text/plain')),i)});el.addEventListener('click',()=>{if(selected!==null)put(selected,i)});$('slots').appendChild(el)});$('pieces').innerHTML='';shuffle(s.parts.map((p,i)=>({p,i}))).forEach(({p,i})=>{let el=document.createElement('button');el.className='piece';el.type='button';el.draggable=true;el.textContent=p;el.dataset.i=i;el.addEventListener('dragstart',e=>e.dataTransfer.setData('text/plain',i));el.addEventListener('click',()=>{selected=i;document.querySelectorAll('.piece').forEach(x=>x.classList.toggle('selected',Number(x.dataset.i)===i))});$('pieces').appendChild(el)});sync()}
-function put(piece,slot){if(piece<0||piece>=stages[stage].parts.length)return;placed[slot]=piece;selected=null;sync();if(placed.every((x,i)=>x===i)){stars++;$('feedback').textContent='إجابة صحيحة! أحسنت! ⭐';$('stars').textContent=`⭐ النجوم: ${stars}`;}}
+function render(){const s=stages[stage];placed=Array(s.parts.length).fill(null);selected=null;$('stage').textContent=`المرحلة ${['١','٢','٣'][stage]} من ٣`;$('stars').textContent=`⭐ النجوم: ${['٠','١','٢','٣','٤','٥','٦','٧','٨','٩'][Math.min(stars,9)]}`;$('bar').style.width=((stage+1)/3*100)+'%';$('word').textContent=s.word;$('feedback').textContent='';$('slots').innerHTML='';s.parts.forEach((p,i)=>{let el=document.createElement('button');el.className='slot';el.type='button';el.setAttribute('aria-label','الخانة '+(i+1));el.addEventListener('dragover',e=>e.preventDefault());el.addEventListener('drop',e=>{e.preventDefault();put(Number(e.dataTransfer.getData('text/plain')),i)});el.addEventListener('click',()=>{if(selected!==null)put(selected,i);else if(placed[i]!==null){placed[i]=null;sync();$('feedback').textContent='أُعيدت القطعة إلى مكانها؛ اخترها من جديد.';}});$('slots').appendChild(el)});$('pieces').innerHTML='';shuffle(s.parts.map((p,i)=>({p,i}))).forEach(({p,i})=>{let el=document.createElement('button');el.className='piece';el.type='button';el.draggable=true;el.textContent=p;el.dataset.i=i;el.addEventListener('dragstart',e=>e.dataTransfer.setData('text/plain',i));el.addEventListener('click',()=>{selected=i;document.querySelectorAll('.piece').forEach(x=>x.classList.toggle('selected',Number(x.dataset.i)===i))});$('pieces').appendChild(el)});sync()}
+function put(piece,slot){
+ const count=stages[stage].parts.length;
+ if(!Number.isInteger(piece)||piece<0||piece>=count||!Number.isInteger(slot)||slot<0||slot>=count)return;
+ const oldSlot=placed.indexOf(piece);
+ if(oldSlot!==-1)placed[oldSlot]=null;
+ if(placed[slot]!==null)placed[slot]=null;
+ placed[slot]=piece;
+ selected=null;
+ sync();
+ const correct=placed.every((x,i)=>x===i);
+ if(correct){
+   stars++;
+   $('feedback').textContent='إجابة صحيحة! أحسنت! ⭐';
+   $('stars').textContent=`⭐ النجوم: ${stars}`;
+ }else if(placed.every(x=>x!==null)){
+   $('feedback').textContent='اقتربت! يمكنك الضغط على أي خانة لإرجاع قطعتها ثم ترتيبها من جديد.';
+ }
+}
 function sync(){document.querySelectorAll('.slot').forEach((el,i)=>{el.textContent=placed[i]===null?'':stages[stage].parts[placed[i]];el.classList.toggle('filled',placed[i]!==null)});document.querySelectorAll('.piece').forEach(el=>{let used=placed.includes(Number(el.dataset.i));el.disabled=used;el.style.opacity=used?'.25':'1'})}
 $('reset').onclick=()=>render();$('next').onclick=()=>{if(!placed.every((x,i)=>x===i)){$('feedback').textContent='رتّب المقاطع أولاً من اليمين إلى اليسار.';return}if(stage<2){stage++;render()}else{$('game').hidden=true;$('finish').hidden=false}};$('again').onclick=()=>{stage=0;stars=0;$('finish').hidden=true;$('game').hidden=false;render()};render();
 </script></body></html>
